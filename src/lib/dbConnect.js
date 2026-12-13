@@ -1,22 +1,33 @@
-import mongoose from 'mongoose';
+import mongoose from "mongoose";
 
-const connection = {};
+const cache =
+    globalThis.__laundryMongo ||
+    (globalThis.__laundryMongo = {
+        promise: null,
+    });
 
-async function dbConnect() {
-  if (connection.isConnected) {
-    console.log('Already connected to database');
-    return;
-  }
+export default async function dbConnect() {
+    const uri = process.env.MONGODB_URI?.trim();
 
-  try {
-    const db = await mongoose.connect(process.env.MONGODB_URI);
-    connection.isConnected = db.connections[0].readyState;
+    if (!uri) {
+        throw new Error(
+            "MONGODB_URI is missing from .env.local"
+        );
+    }
 
-    console.log('DATABASE CONNECTED SUCCESSFULLY');
-  } catch (error) {
-    console.error('DATABASE CONNECTION FAILED', error);
-    throw error;
-  }
+    if (mongoose.connection.readyState === 1) {
+        return mongoose;
+    }
+
+    if (!cache.promise) {
+        cache.promise = mongoose
+            .connect(uri, {
+                serverSelectionTimeoutMS: 10000,
+            })
+            .finally(() => {
+                cache.promise = null;
+            });
+    }
+
+    return cache.promise;
 }
-
-export default dbConnect;

@@ -1,9 +1,9 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { AuthProvider } from "@/components/AuthProvider";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Toaster } from 'react-hot-toast';
-import Cursor from '@/components/Cursor';
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -24,11 +24,12 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+        <AuthProvider>
         <Navbar />
-        <Cursor />
         {children}
         <Footer />
-        <Toaster/>
+        </AuthProvider>
+        <Toaster position="top-right" toastOptions={{style:{borderRadius:"14px",fontSize:"14px"}}}/>
       </body>
     </html>
   );

@@ -1,70 +1,163 @@
-'use client'
-import React, { useState } from 'react'
-import { navbarLinks } from '@/utils/data'
-import Link from 'next/link'
-import { Button } from '@/components/ui/button'
-import { Menu, MoveRight, X } from 'lucide-react'
-
-const Navbar = () => {
-    const [isOpen, setIsOpen] = useState(false);
-
-    return (
-        <>
-            <nav className='md:flex justify-around items-center hidden border-b-1 shadow-2xl bg-white p-4 sticky top-0 z-50'>
-                <div className='text-2xl font-bold'>
-                    <Link href={'/'}>
-                        LaundryMate
-                    </Link>
+"use client";
+import { useState, useEffect, useRef } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  Menu,
+  X,
+  WashingMachine,
+  ChevronDown,
+  LogOut,
+  UserRound,
+} from "lucide-react";
+import toast from "react-hot-toast";
+import ThemeToggle from "./ThemeToggle";
+import { useAuth } from "./AuthProvider";
+const links = [
+  ["Home", "/"],
+  ["Machines", "/machines"],
+  ["My bookings", "/dashboard"],
+  ["About", "/about"],
+  ["Contact", "/contact"],
+  ["Admin", "/admin"],
+];
+export default function Navbar() {
+  const [open, setOpen] = useState(false),
+    [profile, setProfile] = useState(false),
+    [busy, setBusy] = useState(false);
+  const { status, user, refresh, clear } = useAuth();
+  const path = usePathname(),
+    router = useRouter(),
+    account = useRef(null);
+  const close = () => {
+    setOpen(false);
+    setProfile(false);
+  };
+  useEffect(() => {
+    close();
+  }, [path]);
+  useEffect(() => {
+    const outside = (e) => {
+      if (!account.current?.contains(e.target)) setProfile(false);
+    };
+    const escape = (e) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, []);
+  async function logout() {
+    setBusy(true);
+    try {
+      const r = await fetch("/api/laundry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "logout" }),
+      });
+      if (r.status !== 401) {
+        const j = await r.json();
+        if (!r.ok || !j.success) throw Error(j.message || "Logout failed");
+      }
+      clear();
+      close();
+      router.replace("/login");
+      router.refresh();
+      toast.success("Signed out");
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const initials =
+    user?.name
+      ?.trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase() || "U";
+  return (
+    <header className="lm-header">
+      <nav className="lm-nav" aria-label="Main navigation">
+        <Link className="lm-brand" href="/" onClick={close}>
+          <span className="lm-logo">
+            <WashingMachine size={23} />
+          </span>
+          Laundry<span>Mate</span>
+        </Link>
+        <button
+          className="lm-menu"
+          aria-label="Toggle navigation"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          {open ? <X /> : <Menu />}
+        </button>
+        <div className={`lm-navlinks ${open ? "is-open" : ""}`}>
+          {links
+            .filter(([, url]) => url !== "/admin" || user?.role === "admin")
+            .map(([label, url]) => (
+              <Link
+                key={url}
+                href={url}
+                aria-current={path === url ? "page" : undefined}
+                onClick={close}
+              >
+                {label}
+              </Link>
+            ))}
+          <ThemeToggle />
+          {status === "authenticated" ? (
+            <div className="lm-account" ref={account}>
+              <button
+                className="lm-profile-trigger"
+                aria-expanded={profile}
+                aria-controls="lm-profile-panel"
+                onClick={() => setProfile(!profile)}
+              >
+                <span className="lm-avatar">
+                  {user.avatar ? <img src={user.avatar} alt="" /> : initials}
+                </span>
+                <span className="lm-profile-name">{user.name}</span>
+                <ChevronDown size={15} />
+              </button>
+              {profile && (
+                <div className="lm-profile-panel" id="lm-profile-panel">
+                  <strong>{user.name}</strong>
+                  <small>{user.email}</small>
+                  <small className="lm-role">
+                    {user.role === "admin" ? "Administrator" : "Student"}
+                  </small>
+                  <Link href="/profile" onClick={close}>
+                    <UserRound size={17} /> Edit profile
+                  </Link>
+                  <button onClick={logout} disabled={busy}>
+                    <LogOut size={17} />
+                    {busy ? "Signing out…" : "Sign out"}
+                  </button>
                 </div>
-                <div className='flex items-center justify-center gap-5'>
-                    {navbarLinks.map((data) => (
-                        <ul className='text-base font-semibold' key={data.name}>
-                            <Link href={data.link} className='hover:underline'>{data.name}</Link>
-                        </ul>
-                    ))}
-                </div>
-                <div>
-                    <Button className="bg-[#032b56] hover:bg-[#04396b]">
-                        <Link href={'/book-machine'} className='flex items-center justify-center gap-2'>
-                            Book Machine <MoveRight className='size-5' />
-                        </Link>
-                    </Button>
-                </div>
-            </nav>
-            <nav className='md:hidden border-b-1 shadow-md bg-white'>
-                <div className='flex justify-between items-center p-4'>
-                    <div className='text-lg font-bold'>
-                        <Link href={'/'}>
-                            LaundryMate
-                        </Link>
-                    </div>
-                    <Button onClick={() => setIsOpen(!isOpen)} className='text-2xl'>
-                        {isOpen ? <X className='size-7' /> : <Menu className='size-6' />}
-                    </Button>
-                </div>
-                {isOpen && (
-                    <div className='bg-gray-100 p-4'>
-                        <div className='flex flex-col'>
-                            {navbarLinks.map((data) => (
-                                <ul key={data.name}>
-                                    <Link href={data.link} className='py-2'>
-                                        {data.name}
-                                    </Link>
-                                </ul>
-                            ))}
-                        </div>
-                        <div className='mt-2'>
-                            <Button className="bg-[#032b56] hover:bg-[#04396b]">
-                                <Link href={'/book-machine'} className='flex items-center justify-center gap-2'>
-                                    Book Machine <MoveRight className='size-5' />
-                                </Link>
-                            </Button>
-                        </div>
-                    </div>
-                )}
-            </nav>
-        </>
-    )
+              )}
+            </div>
+          ) : status === "guest" ? (
+            <Link className="lm-login-link" href="/login" onClick={close}>
+              Sign in
+            </Link>
+          ) : status === "error" ? (
+            <button className="lm-textlink" onClick={refresh}>
+              Retry account
+            </button>
+          ) : (
+            <span className="lm-account-loading" role="status">
+              Checking account…
+            </span>
+          )}
+        </div>
+      </nav>
+    </header>
+  );
 }
-
-export default Navbar

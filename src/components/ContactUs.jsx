@@ -1,165 +1,112 @@
-'use client'
-
-import { useState } from 'react';
-import toast from 'react-hot-toast';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { motion } from 'framer-motion';
-import { Input } from './ui/input';
-
-// New animation variants
-const zoomIn = {
-  hidden: { opacity: 0, scale: 0.8 },
-  show: { opacity: 1, scale: 1, transition: { duration: 0.7, ease: 'easeOut' } },
-};
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 50 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.8, ease: 'easeOut', delay: 0.2 } },
-};
-
-const scaleIn = {
-  hidden: { opacity: 0, scale: 0.95 },
-  show: { opacity: 1, scale: 1, transition: { duration: 0.7, delay: 0.3 } },
-};
-
-const ContactUs = () => {
+"use client";
+import LaundryArt from "./LaundryArt";
+import { useState } from "react";
+import toast from "react-hot-toast";
+import { MessageCircle, Send, HelpCircle } from "lucide-react";
+import Link from "next/link";
+export default function ContactUs() {
   const [loading, setLoading] = useState(false);
-
-  const sendEmail = async (e) => {
-  e.preventDefault();
-  setLoading(true);
-
-  const formData = {
-    name: e.target.name.value,
-    email: e.target.email.value,
-    message: e.target.message.value,
-  };
-
-  try {
-    const res = await fetch('/api/contact', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(formData),
-    });
-
-    const data = await res.json();
-
-    if (data.success) {
-      toast.success('Email sent successfully!');
-      e.target.reset();
-    } else {
-      toast.error(data.message || 'Failed to send email');
+  const [error, setError] = useState("");
+  async function send(e) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    setLoading(true);
+    setError("");
+    try {
+      const body = Object.fromEntries(new FormData(form));
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success)
+        throw Error(data.message || "Could not send message");
+      toast.success("Message sent");
+      form.reset();
+    } catch (e) {
+      setError(e.message);
+      toast.error("Could not send message");
+    } finally {
+      setLoading(false);
     }
-  } catch (error) {
-    toast.error('Something went wrong');
-  } finally {
-    setLoading(false);
   }
-};
-
-
   return (
-    <section className="bg-white dark:bg-gray-900 mt-10 sm:mt-15 px-6 md:px-12 lg:px-24">
-      <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-12 items-center">
-        {/* Left: Heading and image */}
-        <motion.div
-          initial="hidden"
-          whileInView="show"
-          viewport={{ once: true }}
-          className="text-center lg:text-left"
-        >
-          <motion.h2
-            variants={zoomIn}
-            className="text-4xl md:text-5xl font-bold text-[#032b56] dark:text-white mb-4"
-          >
-            Get in Touch
-          </motion.h2>
-
-          <motion.p
-            variants={zoomIn}
-            className="text-gray-600 dark:text-gray-300 text-lg mb-6"
-          >
-            Have questions, feedback, or need help? We're here for you.
-          </motion.p>
-
-          <motion.img
-            variants={fadeUp}
-            src="Contact.png"
-            alt="Contact Illustration"
-            className="w-full max-w-md mx-auto lg:mx-0"
-          />
-        </motion.div>
-
-        {/* Right: Contact form */}
-        <motion.form
-          onSubmit={sendEmail}
-          initial="hidden"
-          whileInView="show"
-          viewport={{ once: true }}
-          variants={scaleIn}
-          className="space-y-6 bg-gray-50 dark:bg-gray-800 p-8 rounded-2xl shadow-lg"
-        >
-          <div>
-            <Label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-              Name
-            </Label>
-            <Input
-              type="text"
-              id="name"
+    <main className="lm-wrap lm-section">
+      <div className="lm-contact-grid">
+        <div>
+          <span className="lm-eyebrow">WE ARE HERE TO HELP</span>
+          <h1>
+            Let's talk
+            <br />
+            laundry.
+          </h1>
+          <p className="lm-lead">
+            Have a question, suggestion or need a hand? Send us a message.
+          </p>
+          <LaundryArt variant="support" />
+          <div className="lm-card lm-contact-note">
+            <span className="lm-icon">
+              <MessageCircle />
+            </span>
+            <h3>General enquiries</h3>
+            <p>Use the form to get in touch about LaundryMate.</p>
+          </div>
+          <div className="lm-card lm-contact-note">
+            <span className="lm-icon">
+              <HelpCircle />
+            </span>
+            <h3>Machine problem?</h3>
+            <p>
+              Report an issue directly from your{" "}
+              <Link className="lm-textlink" href="/dashboard">
+                student dashboard.
+              </Link>
+            </p>
+          </div>
+        </div>
+        <form className="lm-card lm-form" onSubmit={send}>
+          <h2>Send a message</h2>
+          <p>Tell us how we can help.</p>
+          <label>
+            Your name
+            <input
               name="name"
-              className="mt-1 w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-700"
-              placeholder="Your Name"
+              autoComplete="name"
+              placeholder="Full name"
               required
             />
-          </div>
-
-          <div>
-            <Label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-              Email
-            </Label>
-            <Input
-              type="email"
-              id="email"
+          </label>
+          <label>
+            Email address
+            <input
               name="email"
-              className="mt-1 w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-700"
+              type="email"
+              autoComplete="email"
               placeholder="you@example.com"
               required
             />
-          </div>
-
-          <div>
-            <Label htmlFor="message" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-              Message
-            </Label>
-            <Textarea
-              id="message"
+          </label>
+          <label>
+            Message
+            <textarea
               name="message"
-              rows={5}
-              className="mt-1 w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-700"
-              placeholder="Type your message here..."
+              rows={6}
+              placeholder="How can we help?"
               required
             />
-          </div>
-
-          <motion.div
-            whileHover={{ scale: 1.08 }}
-            whileTap={{ scale: 0.95 }}
-            className="text-center lg:text-left"
-          >
-            <Button
-              type="submit"
-              disabled={loading}
-              className="w-full lg:w-auto bg-[#032b56] hover:bg-[#04396b] text-white font-semibold px-6 py-3 rounded-lg transition duration-300"
-            >
-              {loading ? 'Sending...' : 'Send Message'}
-            </Button>
-          </motion.div>
-        </motion.form>
+          </label>
+          {error && (
+            <p role="alert" className="lm-alert">
+              {error}
+            </p>
+          )}
+          <button className="lm-btn" disabled={loading}>
+            {loading ? "Sending…" : "Send message"}
+            <Send size={17} />
+          </button>
+        </form>
       </div>
-    </section>
+    </main>
   );
-};
-
-export default ContactUs;
+}

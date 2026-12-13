@@ -1,4 +1,8 @@
 export const navbarLinks = [
+    {name:"Machines",link:"/machines"},
+    {name:"My bookings",link:"/dashboard"},
+    {name:"Login",link:"/login"},
+    {name:"Admin",link:"/admin"},
     {
         name: 'Home',
         link: '/'
